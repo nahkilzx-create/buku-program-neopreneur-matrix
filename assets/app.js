@@ -11,10 +11,10 @@
   const KEY_SOUND = 'nm-ebook:sound';
   const pad = n => String(n).padStart(2, '0');
   const img = (q, i) => `pages/${q}/${pad(i + 1)}.jpg`;
-  const label = i => i === 0 ? 'Kulit' : i === LAST ? 'Akhir' : pad(i);
+  const label = i => i === 0 ? 'Cover' : i === LAST ? 'End' : pad(i);
 
   const TOC = [
-    [0, 'Kulit Hadapan', 'Buku Program · 30 November 2026'],
+    [0, 'Front Cover', 'Buku Program · 30 November 2026'],
     [1, 'Seuntai Kata Rektor', 'Prof Madya Dr. Mahazir Ismail'],
     [2, 'Seuntai Kata Pengetua', 'Encik Samsuddin Bin Saleeh'],
     [3, 'Ucapan Ketua Program', 'Ahmad Solehuddin Fitri Bin Sahar'],
@@ -35,7 +35,7 @@
     [18, 'Slot 3 · Competition of Brand Branding', 'Brand Competition · 11.00 – 12.30 tgh hari'],
     [19, 'Penghargaan Program', 'Universiti, sekolah & rakan penaja'],
     [20, 'Penaja Program', 'ZAM Empire · NUR REZEKI · Ar-Rayyan Freshmart'],
-    [21, 'Kulit Belakang', 'Terima kasih']
+    [21, 'Back Cover', 'Terima kasih']
   ];
 
   /* ---------- helpers ---------- */
@@ -162,7 +162,7 @@
     function toggle() { on = !on; store.set(KEY_SOUND, on ? '1' : '0'); if (on) { init(); play(); } sync(); return on; }
     function sync() {
       $('#soundIco').setAttribute('href', on ? '#i-sound' : '#i-mute');
-      $('#soundTxt').textContent = on ? 'Bunyi: Hidup' : 'Bunyi: Senyap';
+      $('#soundTxt').textContent = on ? 'Sound: On' : 'Sound: Off';
     }
     ['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, init, { once: true, passive: true }));
     return { play, toggle, sync };
@@ -287,15 +287,51 @@
     }
   }
 
+  /* Realistic backward turn for single-page (portrait) view.
+     The library's portrait back-flip happens off-screen, so we draw our own:
+     the previous page swings back over the spine in 3D, casting a shadow. */
+  let backBusy = false;
+  function animateBack(target) {
+    if (backBusy) return;
+    backBusy = true; stopAuto();
+    const layer = document.createElement('div');
+    layer.className = 'backflip';
+    layer.innerHTML = `<div class="bf-under"></div><div class="bf-leaf"><img alt="" src="${pageImgs[target].src}"><i class="bf-sheen"></i><i class="bf-edge"></i></div>`;
+    holder.appendChild(layer);
+    const leaf = layer.querySelector('.bf-leaf'), under = layer.querySelector('.bf-under'), sheen = layer.querySelector('.bf-sheen');
+    const dur = reduceMotion ? 250 : 900, ease = 'cubic-bezier(.33,.0,.15,1)';
+    sound.play();
+    const a = leaf.animate([
+      { transform: 'rotateY(-178deg) translateZ(0)', boxShadow: '0 0 0 rgba(0,0,0,0)' },
+      { transform: 'rotateY(-95deg) translateZ(0)', boxShadow: '-30px 0 60px rgba(0,0,0,.55)', offset: .42 },
+      { transform: 'rotateY(-25deg) translateZ(0)', boxShadow: '-14px 0 40px rgba(0,0,0,.45)', offset: .8 },
+      { transform: 'rotateY(0deg) translateZ(0)', boxShadow: '0 0 0 rgba(0,0,0,0)' }
+    ], { duration: dur, easing: ease, fill: 'forwards' });
+    under.animate([{ opacity: 0 }, { opacity: .55, offset: .55 }, { opacity: 0 }], { duration: dur, easing: 'ease-in-out', fill: 'forwards' });
+    sheen.animate([{ opacity: .7, backgroundPosition: '0% 0' }, { opacity: .25, backgroundPosition: '100% 0' }, { opacity: 0, backgroundPosition: '100% 0' }], { duration: dur, easing: ease, fill: 'forwards' });
+    a.onfinish = () => {
+      pf.turnToPage(target);
+      current = target; onPage();
+      requestAnimationFrame(() => requestAnimationFrame(() => { layer.remove(); backBusy = false; }));
+    };
+  }
+  const portrait = () => pf && pf.getOrientation() === 'portrait';
+
   function go(i) {
     i = clamp(i, 0, LAST);
     resetZoom(true);
     if (i === current) return;
+    if (i < current && portrait()) { animateBack(i); return; }
     const far = Math.abs(i - current) > 2;
     if (far) { pf.flip(i, 'top'); } else if (i > current) pf.flipNext('bottom'); else pf.flipPrev('bottom');
   }
-  const next = () => { resetZoom(true); pf.flipNext('bottom'); };
-  const prev = () => { resetZoom(true); pf.flipPrev('bottom'); };
+  const next = () => { if (backBusy) return; resetZoom(true); pf.flipNext('bottom'); };
+  const prev = () => {
+    if (backBusy) return;
+    resetZoom(true);
+    if (portrait()) { if (current > 0) animateBack(current - 1); return; }
+    pf.flipPrev('bottom');
+  };
 
   /* =====================================================
      ZOOM & PAN
@@ -525,14 +561,14 @@
       const plain = TOC[i][1] + ' ' + blocks.map(b => Array.isArray(b[1]) ? b[1].join(' ') : b[1]).join(' ');
       if (q && !plain.toLowerCase().includes(q.toLowerCase())) continue;
       hits++;
-      html += `<section class="rpage" data-i="${i}"><div class="rno" data-go="${i}">${i === 0 ? 'KULIT HADAPAN' : i === LAST ? 'KULIT BELAKANG' : 'MUKA SURAT ' + pad(i)}</div><h3>${hl(TOC[i][1], q)}</h3>`;
+      html += `<section class="rpage" data-i="${i}"><div class="rno" data-go="${i}">${i === 0 ? 'FRONT COVER' : i === LAST ? 'BACK COVER' : 'PAGE ' + pad(i)}</div><h3>${hl(TOC[i][1], q)}</h3>`;
       for (const [k, v] of blocks) {
         if (k === 'ul') html += '<ul>' + v.map(x => `<li>${hl(x, q)}</li>`).join('') + '</ul>';
         else html += `<${k}>${hl(v, q)}</${k}>`;
       }
       html += '</section>';
     }
-    body.innerHTML = hits ? html : `<div class="rempty">Tiada padanan untuk “${esc(q)}”.</div>`;
+    body.innerHTML = hits ? html : `<div class="rempty">No matches for “${esc(q)}”.</div>`;
     markReader();
   }
   function markReader() {
@@ -565,7 +601,7 @@
     $('#shareUrl').value = url;
     try {
       const q = qrcode(0, 'M'); q.addData(url); q.make();
-      $('#qrBox').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true, alt: 'Kod QR E-Book' });
+      $('#qrBox').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true, alt: 'E-Book QR code' });
     } catch (e) { $('#qrBox').textContent = url; }
   }
   function openShare() { renderQR(); open($('#shareModal')); }
@@ -573,7 +609,7 @@
   $('#copyUrl').addEventListener('click', async () => {
     const u = shareUrl();
     try { await navigator.clipboard.writeText(u); } catch (e) { const i = $('#shareUrl'); i.select(); document.execCommand('copy'); }
-    toast('Pautan disalin ✓');
+    toast('Link copied ✓');
   });
   if (!navigator.share) $('#nativeShare').hidden = true;
   $('#nativeShare').addEventListener('click', () => {
@@ -587,7 +623,7 @@
   async function doPrint() {
     if (printing) return; printing = true;
     close();
-    toast('Menyediakan cetakan…', 0);
+    toast('Preparing to print…', 0);
     const area = $('#printArea');
     if (!area.childElementCount) {
       for (let i = 0; i < N; i++) { const im = new Image(); im.src = img('hd', i); im.alt = ''; area.appendChild(im); }
@@ -603,14 +639,14 @@
   function pdf() {
     const a = document.createElement('a'); a.href = 'Buku-Program-Neopreneur-Matrix.pdf'; a.download = 'Buku-Program-Neopreneur-Matrix.pdf';
     document.body.appendChild(a); a.click(); a.remove();
-    toast('Memuat turun PDF…');
+    toast('Downloading PDF…');
   }
   const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
   function toggleFull() {
     const d = document.documentElement;
     if (fsEl()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
     else if (d.requestFullscreen || d.webkitRequestFullscreen) (d.requestFullscreen || d.webkitRequestFullscreen).call(d).catch?.(() => {});
-    else toast('Pada iPhone: tekan Kongsi → “Tambah ke Skrin Utama” untuk paparan penuh.', 5000);
+    else toast('On iPhone: tap Share → “Add to Home Screen” for full-screen view.', 5000);
   }
   ['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => {
     $('#btnFullTop use').setAttribute('href', fsEl() ? '#i-unfull' : '#i-full');
@@ -620,12 +656,12 @@
   function startAuto() {
     if (current >= LAST) go(0);
     autoT = setInterval(() => { if (current >= LAST || (pf.getOrientation() === 'landscape' && current >= LAST - 1)) { stopAuto(); return; } pf.flipNext('bottom'); }, 4200);
-    $('#autoIco').setAttribute('href', '#i-pause'); $('#autoTxt').textContent = 'Henti Auto';
-    toast('Auto selak dihidupkan');
+    $('#autoIco').setAttribute('href', '#i-pause'); $('#autoTxt').textContent = 'Stop Auto';
+    toast('Auto flip on');
   }
   function stopAuto() {
     if (!autoT) return; clearInterval(autoT); autoT = null;
-    $('#autoIco').setAttribute('href', '#i-play'); $('#autoTxt').textContent = 'Auto Selak';
+    $('#autoIco').setAttribute('href', '#i-play'); $('#autoTxt').textContent = 'Auto Flip';
   }
 
   /* =====================================================
@@ -654,7 +690,7 @@
     $('#pagePill').onclick = () => open($('#tocPanel'));
     $('#btnRead').onclick = openReader;
     $('#btnPrint').onclick = doPrint;
-    $('#btnPdf').addEventListener('click', () => toast('Memuat turun PDF…'));
+    $('#btnPdf').addEventListener('click', () => toast('Downloading PDF…'));
     $('#btnShare').onclick = openShare;
     $('#btnFullTop').onclick = toggleFull;
     $('#btnMore').onclick = () => open($('#moreSheet'));
@@ -662,12 +698,12 @@
       if (e.target === e.currentTarget) { close(); return; }
       const b = e.target.closest('[data-act]'); if (!b) return;
       const a = b.dataset.act;
-      if (a === 'sound') { const on = sound.toggle(); toast(on ? 'Bunyi selak dihidupkan' : 'Bunyi selak dimatikan'); return; }
-      if (a === 'bar') { setBar(!barOn); toast(barOn ? 'Bar slider dipaparkan' : 'Bar slider disembunyikan'); return; }
+      if (a === 'sound') { const on = sound.toggle(); toast(on ? 'Page-turn sound on' : 'Page-turn sound off'); return; }
+      if (a === 'bar') { setBar(!barOn); toast(barOn ? 'Slider bar shown' : 'Slider bar hidden'); return; }
       close();
       setTimeout(() => ({
         toc: () => open($('#tocPanel')), read: openReader, pdf, print: doPrint, share: openShare,
-        full: toggleFull, auto: () => autoT ? (stopAuto(), toast('Auto selak dihentikan')) : startAuto(), first: () => go(0)
+        full: toggleFull, auto: () => autoT ? (stopAuto(), toast('Auto flip stopped')) : startAuto(), first: () => go(0)
       })[a](), 200);
     });
 
@@ -700,7 +736,7 @@
   function setBar(on) {
     barOn = on; store.set('nm-ebook:bar', on ? '1' : '0');
     $('#scrubWrap').hidden = !on;
-    $('#barTxt').textContent = on ? 'Bar Slider: Buka' : 'Bar Slider: Tutup';
+    $('#barTxt').textContent = on ? 'Slider Bar: On' : 'Slider Bar: Off';
     setTimeout(fit, 30);
   }
 
@@ -722,7 +758,7 @@
     initBook(start);
     requestAnimationFrame(() => setTimeout(() => app.classList.add('ready'), 60));
     if (fromHash === null && saved > 0) {
-      setTimeout(() => toast(`Disambung dari muka surat <b>${label(saved)}</b>`, 6000, [['Mula dari awal', () => go(0)]]), 900);
+      setTimeout(() => toast(`Continuing from page <b>${label(saved)}</b>`, 6000, [['Start from beginning', () => go(0)]]), 900);
     } else {
       setTimeout(() => { $('#hint').classList.add('on'); setTimeout(hideHint, 4200); }, 1200);
     }
@@ -733,7 +769,7 @@
   sound.sync();
   wire();
   $('#scrubWrap').hidden = !barOn;
-  $('#barTxt').textContent = barOn ? 'Bar Slider: Buka' : 'Bar Slider: Tutup';
+  $('#barTxt').textContent = barOn ? 'Slider Bar: On' : 'Slider Bar: Off';
   intro.start();
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') {

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ms">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
@@ -20,7 +20,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="pages/sd/01.jpg">
-<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/style.css?v=3">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -69,7 +69,7 @@
     <div class="intro-sub" id="introSub">TARIKH: <span>30 NOVEMBER 2026</span></div>
   </div>
   <div class="intro-scan"></div>
-  <button class="intro-skip" id="skipIntro" type="button">Langkau ›</button>
+  <button class="intro-skip" id="skipIntro" type="button">Skip ›</button>
 </div>
 
 <!-- ============ APP ============ -->
@@ -83,46 +83,46 @@
       <span class="brand-text"><b>Buku Program</b><em><span class="w-neo">NEOPRENEUR</span> <span class="w-mat">MATRIX</span></em></span>
     </div>
     <div class="top-actions">
-      <span class="vip-chip" title="Edisi Digital">✦ EDISI DIGITAL VVIP</span>
-      <button class="ibtn" id="btnFullTop" type="button" aria-label="Skrin penuh" data-tip="Skrin penuh"><svg><use href="#i-full"/></svg></button>
+      <span class="vip-chip" title="Digital Edition">✦ VVIP DIGITAL EDITION</span>
+      <button class="ibtn" id="btnFullTop" type="button" aria-label="Full screen" data-tip="Full screen"><svg><use href="#i-full"/></svg></button>
     </div>
   </header>
 
   <main class="stage" id="stage">
-    <button class="nav-arrow left" id="arrowPrev" type="button" aria-label="Muka surat sebelum"><svg><use href="#i-prev"/></svg></button>
+    <button class="nav-arrow left" id="arrowPrev" type="button" aria-label="Previous page"><svg><use href="#i-prev"/></svg></button>
     <div class="zoom-wrap" id="zoomWrap">
       <div class="book-shadow" id="bookShadow"></div>
       <div class="book-holder" id="bookHolder">
         <div id="book"></div>
       </div>
     </div>
-    <button class="nav-arrow right" id="arrowNext" type="button" aria-label="Muka surat seterusnya"><svg><use href="#i-next"/></svg></button>
+    <button class="nav-arrow right" id="arrowNext" type="button" aria-label="Next page"><svg><use href="#i-next"/></svg></button>
     <div class="pan-layer" id="panLayer" aria-hidden="true"></div>
     <div class="zoom-badge" id="zoomBadge">100%</div>
-    <div class="hint" id="hint">Leret atau klik penjuru untuk selak muka surat</div>
+    <div class="hint" id="hint">Swipe or click a page corner to turn the page</div>
   </main>
 
   <footer class="dock-wrap">
     <div class="scrub" id="scrubWrap" hidden>
-      <input type="range" id="scrub" min="0" max="21" value="0" step="1" aria-label="Pergi ke muka surat">
+      <input type="range" id="scrub" min="0" max="21" value="0" step="1" aria-label="Go to page">
       <div class="scrub-fill" id="scrubFill"></div>
     </div>
-    <nav class="dock" id="dock" aria-label="Kawalan e-book">
-      <button class="ibtn hide-xs" id="btnFirst" type="button" aria-label="Kulit hadapan" data-tip="Kulit hadapan"><svg><use href="#i-first"/></svg></button>
-      <button class="ibtn" id="btnPrev" type="button" aria-label="Sebelum" data-tip="Sebelum"><svg><use href="#i-prev"/></svg></button>
-      <button class="page-pill" id="pagePill" type="button" aria-label="Pilih muka surat"><span id="pageLabel">Kulit</span><small id="pageTotal">/ 20</small></button>
-      <button class="ibtn" id="btnNext" type="button" aria-label="Seterusnya" data-tip="Seterusnya"><svg><use href="#i-next"/></svg></button>
-      <button class="ibtn hide-xs" id="btnLast" type="button" aria-label="Kulit belakang" data-tip="Kulit belakang"><svg><use href="#i-last"/></svg></button>
+    <nav class="dock" id="dock" aria-label="E-book controls">
+      <button class="ibtn hide-xs" id="btnFirst" type="button" aria-label="Front cover" data-tip="Front cover"><svg><use href="#i-first"/></svg></button>
+      <button class="ibtn" id="btnPrev" type="button" aria-label="Previous" data-tip="Previous"><svg><use href="#i-prev"/></svg></button>
+      <button class="page-pill" id="pagePill" type="button" aria-label="Choose page"><span id="pageLabel">Cover</span><small id="pageTotal">/ 20</small></button>
+      <button class="ibtn" id="btnNext" type="button" aria-label="Next" data-tip="Next"><svg><use href="#i-next"/></svg></button>
+      <button class="ibtn hide-xs" id="btnLast" type="button" aria-label="Back cover" data-tip="Back cover"><svg><use href="#i-last"/></svg></button>
       <span class="sep"></span>
-      <button class="ibtn" id="btnZoomOut" type="button" aria-label="Zum keluar" data-tip="Zum keluar"><svg><use href="#i-zout"/></svg></button>
-      <button class="ibtn" id="btnZoomIn" type="button" aria-label="Zum masuk" data-tip="Zum masuk"><svg><use href="#i-zin"/></svg></button>
+      <button class="ibtn" id="btnZoomOut" type="button" aria-label="Zoom out" data-tip="Zoom out"><svg><use href="#i-zout"/></svg></button>
+      <button class="ibtn" id="btnZoomIn" type="button" aria-label="Zoom in" data-tip="Zoom in"><svg><use href="#i-zin"/></svg></button>
       <span class="sep hide-sm"></span>
-      <button class="ibtn hide-sm" id="btnToc" type="button" aria-label="Kandungan" data-tip="Kandungan"><svg><use href="#i-grid"/></svg></button>
-      <button class="ibtn hide-sm" id="btnRead" type="button" aria-label="Mod bacaan &amp; saiz tulisan" data-tip="Saiz tulisan"><svg><use href="#i-text"/></svg></button>
-      <a class="ibtn hide-sm" id="btnPdf" href="Buku-Program-Neopreneur-Matrix.pdf" download aria-label="Muat turun PDF" data-tip="Muat turun PDF"><svg><use href="#i-dl"/></svg></a>
-      <button class="ibtn hide-sm" id="btnPrint" type="button" aria-label="Cetak" data-tip="Cetak"><svg><use href="#i-print"/></svg></button>
-      <button class="ibtn hide-md" id="btnShare" type="button" aria-label="Kongsi &amp; QR" data-tip="Kongsi &amp; QR"><svg><use href="#i-share"/></svg></button>
-      <button class="ibtn" id="btnMore" type="button" aria-label="Lagi" data-tip="Lagi"><svg><use href="#i-more"/></svg></button>
+      <button class="ibtn hide-sm" id="btnToc" type="button" aria-label="Contents" data-tip="Contents"><svg><use href="#i-grid"/></svg></button>
+      <button class="ibtn hide-sm" id="btnRead" type="button" aria-label="Reading mode &amp; text size" data-tip="Text size"><svg><use href="#i-text"/></svg></button>
+      <a class="ibtn hide-sm" id="btnPdf" href="Buku-Program-Neopreneur-Matrix.pdf" download aria-label="Download PDF" data-tip="Download PDF"><svg><use href="#i-dl"/></svg></a>
+      <button class="ibtn hide-sm" id="btnPrint" type="button" aria-label="Print" data-tip="Print"><svg><use href="#i-print"/></svg></button>
+      <button class="ibtn hide-md" id="btnShare" type="button" aria-label="Share &amp; QR" data-tip="Share &amp; QR"><svg><use href="#i-share"/></svg></button>
+      <button class="ibtn" id="btnMore" type="button" aria-label="More" data-tip="More"><svg><use href="#i-more"/></svg></button>
     </nav>
   </footer>
 
@@ -131,61 +131,61 @@
     <div class="sheet-card">
       <div class="sheet-grab"></div>
       <div class="sheet-grid">
-        <button type="button" data-act="toc"><svg><use href="#i-grid"/></svg><span>Kandungan</span></button>
-        <button type="button" data-act="read"><svg><use href="#i-text"/></svg><span>Saiz Tulisan</span></button>
-        <button type="button" data-act="pdf"><svg><use href="#i-dl"/></svg><span>Muat Turun PDF</span></button>
-        <button type="button" data-act="print"><svg><use href="#i-print"/></svg><span>Cetak</span></button>
-        <button type="button" data-act="share"><svg><use href="#i-share"/></svg><span>Kongsi &amp; QR</span></button>
-        <button type="button" data-act="full"><svg><use href="#i-full"/></svg><span>Skrin Penuh</span></button>
-        <button type="button" data-act="sound"><svg><use href="#i-sound" id="soundIco"/></svg><span id="soundTxt">Bunyi: Hidup</span></button>
-        <button type="button" data-act="auto"><svg><use href="#i-play" id="autoIco"/></svg><span id="autoTxt">Auto Selak</span></button>
-        <button type="button" data-act="bar"><svg><use href="#i-bar"/></svg><span id="barTxt">Bar Slider: Tutup</span></button>
-        <button type="button" data-act="first"><svg><use href="#i-reset"/></svg><span>Mula Semula</span></button>
+        <button type="button" data-act="toc"><svg><use href="#i-grid"/></svg><span>Contents</span></button>
+        <button type="button" data-act="read"><svg><use href="#i-text"/></svg><span>Text Size</span></button>
+        <button type="button" data-act="pdf"><svg><use href="#i-dl"/></svg><span>Download PDF</span></button>
+        <button type="button" data-act="print"><svg><use href="#i-print"/></svg><span>Print</span></button>
+        <button type="button" data-act="share"><svg><use href="#i-share"/></svg><span>Share &amp; QR</span></button>
+        <button type="button" data-act="full"><svg><use href="#i-full"/></svg><span>Full Screen</span></button>
+        <button type="button" data-act="sound"><svg><use href="#i-sound" id="soundIco"/></svg><span id="soundTxt">Sound: On</span></button>
+        <button type="button" data-act="auto"><svg><use href="#i-play" id="autoIco"/></svg><span id="autoTxt">Auto Flip</span></button>
+        <button type="button" data-act="bar"><svg><use href="#i-bar"/></svg><span id="barTxt">Slider Bar: Off</span></button>
+        <button type="button" data-act="first"><svg><use href="#i-reset"/></svg><span>Start Over</span></button>
       </div>
     </div>
   </div>
 
   <!-- TOC / thumbnails -->
-  <aside class="panel" id="tocPanel" role="dialog" aria-modal="true" aria-label="Kandungan">
+  <aside class="panel" id="tocPanel" role="dialog" aria-modal="true" aria-label="Contents">
     <div class="panel-head">
-      <h2>Kandungan</h2>
-      <button class="ibtn" type="button" data-close aria-label="Tutup"><svg><use href="#i-close"/></svg></button>
+      <h2>Contents</h2>
+      <button class="ibtn" type="button" data-close aria-label="Close"><svg><use href="#i-close"/></svg></button>
     </div>
     <div class="toc-tabs" role="tablist">
-      <button type="button" class="on" data-tab="list" role="tab">Senarai</button>
-      <button type="button" data-tab="thumbs" role="tab">Lakaran Kecil</button>
+      <button type="button" class="on" data-tab="list" role="tab">List</button>
+      <button type="button" data-tab="thumbs" role="tab">Thumbnails</button>
     </div>
     <ol class="toc-list" id="tocList"></ol>
     <div class="thumbs" id="thumbs" hidden></div>
   </aside>
 
   <!-- Reading mode / font size -->
-  <aside class="panel reader" id="readPanel" role="dialog" aria-modal="true" aria-label="Mod bacaan">
+  <aside class="panel reader" id="readPanel" role="dialog" aria-modal="true" aria-label="Reading mode">
     <div class="panel-head">
-      <h2>Mod Bacaan</h2>
-      <button class="ibtn" type="button" data-close aria-label="Tutup"><svg><use href="#i-close"/></svg></button>
+      <h2>Reading Mode</h2>
+      <button class="ibtn" type="button" data-close aria-label="Close"><svg><use href="#i-close"/></svg></button>
     </div>
     <div class="reader-tools">
-      <div class="fs-ctrl" role="group" aria-label="Saiz tulisan">
-        <button type="button" id="fsDown" aria-label="Kecilkan tulisan">A<sup>−</sup></button>
+      <div class="fs-ctrl" role="group" aria-label="Text size">
+        <button type="button" id="fsDown" aria-label="Smaller text">A<sup>−</sup></button>
         <output id="fsVal">100%</output>
-        <button type="button" id="fsUp" aria-label="Besarkan tulisan" class="big">A<sup>+</sup></button>
+        <button type="button" id="fsUp" aria-label="Larger text" class="big">A<sup>+</sup></button>
       </div>
-      <label class="search"><svg><use href="#i-search"/></svg><input id="readSearch" type="search" placeholder="Cari dalam buku…" autocomplete="off"></label>
+      <label class="search"><svg><use href="#i-search"/></svg><input id="readSearch" type="search" placeholder="Search the book…" autocomplete="off"></label>
     </div>
     <div class="reader-body" id="readerBody"></div>
   </aside>
 
   <!-- Share / QR -->
-  <div class="modal" id="shareModal" role="dialog" aria-modal="true" aria-label="Kongsi">
+  <div class="modal" id="shareModal" role="dialog" aria-modal="true" aria-label="Share">
     <div class="modal-card">
-      <button class="ibtn modal-x" type="button" data-close aria-label="Tutup"><svg><use href="#i-close"/></svg></button>
-      <h3>Kongsi E-Book</h3>
-      <p>Imbas kod QR untuk membuka Buku Program di telefon.</p>
+      <button class="ibtn modal-x" type="button" data-close aria-label="Close"><svg><use href="#i-close"/></svg></button>
+      <h3>Share E-Book</h3>
+      <p>Scan the QR code to open the Buku Program on your phone.</p>
       <div class="qr" id="qrBox"></div>
-      <div class="share-url"><input id="shareUrl" readonly><button type="button" id="copyUrl"><svg><use href="#i-copy"/></svg>Salin</button></div>
-      <label class="chk"><input type="checkbox" id="shareHere"> Kongsi pada muka surat semasa</label>
-      <button type="button" class="cta" id="nativeShare">Kongsi melalui aplikasi…</button>
+      <div class="share-url"><input id="shareUrl" readonly><button type="button" id="copyUrl"><svg><use href="#i-copy"/></svg>Copy</button></div>
+      <label class="chk"><input type="checkbox" id="shareHere"> Share at the current page</label>
+      <button type="button" class="cta" id="nativeShare">Share via app…</button>
     </div>
   </div>
 
@@ -197,7 +197,7 @@
 
 <script src="vendor/page-flip.browser.js"></script>
 <script src="vendor/qrcode.js"></script>
-<script src="assets/text.js"></script>
-<script src="assets/app.js"></script>
+<script src="assets/text.js?v=3"></script>
+<script src="assets/app.js?v=3"></script>
 </body>
 </html>
