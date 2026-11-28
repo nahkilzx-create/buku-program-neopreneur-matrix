@@ -47,6 +47,14 @@
   };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /* LITE mode: touch devices and low-power hardware get the same look without
+     GPU-heavy effects (blur filters, frosted glass, animated glows). */
+  const LITE = (() => {
+    const coarse = window.matchMedia('(pointer: coarse)').matches;
+    const mem = navigator.deviceMemory || 8, cores = navigator.hardwareConcurrency || 8;
+    return coarse || mem <= 4 || cores <= 4 || /[?&]lite=1/.test(location.search);
+  })();
+  if (LITE) document.documentElement.classList.add('lite');
   const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
   const app = $('#app'), stage = $('#stage'), zoomWrap = $('#zoomWrap'), holder = $('#bookHolder'),
@@ -146,18 +154,22 @@
         for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.4);
       } catch (e) { ctx = null; }
     }
-    function play() {
-      if (!on) return; init(); if (!ctx) return;
-      if (ctx.state === 'suspended') ctx.resume();
+    function voice(vol) {
       const t = ctx.currentTime, src = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain(), hp = ctx.createBiquadFilter();
       src.buffer = buf; src.playbackRate.value = 0.9 + Math.random() * 0.25;
       bp.type = 'bandpass'; bp.Q.value = 0.8;
       bp.frequency.setValueAtTime(3200, t); bp.frequency.exponentialRampToValueAtTime(700, t + 0.42);
       hp.type = 'highpass'; hp.frequency.value = 300;
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.22, t + 0.06);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(vol, 0.0001), t + 0.06);
       g.gain.exponentialRampToValueAtTime(0.0001, t + 0.48);
       src.connect(bp).connect(hp).connect(g).connect(ctx.destination);
       src.start(t); src.stop(t + 0.5);
+    }
+    function play() {
+      if (!on) return; init(); if (!ctx) return;
+      if (ctx.state === 'suspended') ctx.resume();
+      /* start the sound just after the page starts moving, so the first animation frame is never delayed */
+      setTimeout(() => { try { voice(0.22); } catch (e) {} }, 16);
     }
     function toggle() { on = !on; store.set(KEY_SOUND, on ? '1' : '0'); if (on) { init(); play(); } sync(); return on; }
     function sync() {
@@ -165,7 +177,14 @@
       $('#soundTxt').textContent = on ? 'Sound: On' : 'Sound: Off';
     }
     ['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, init, { once: true, passive: true }));
-    return { play, toggle, sync };
+    /* warm up the audio engine while idle, so the first page turn never stalls */
+    function warm() {
+      if (!on) return; init(); if (!ctx) return;
+      try { voice(0.0001); } catch (e) {}           /* silent run: prepares the audio filters */
+      const wake = () => { if (ctx.state === 'suspended') ctx.resume(); };
+      ['pointerdown', 'touchstart', 'keydown'].forEach(ev => addEventListener(ev, wake, { once: true, passive: true, capture: true }));
+    }
+    return { play, toggle, sync, warm };
   })();
 
   /* =====================================================
@@ -182,6 +201,13 @@
       if (i === 0 || i === LAST) d.dataset.density = 'hard';
       const im = new Image();
       im.alt = TOC[i][1]; im.decoding = 'async'; im.draggable = false;
+      /* weak Wi-Fi at events: if a page image fails, retry a few times instead of showing a broken page */
+      let tries = 0;
+      im.onerror = () => {
+        if (tries >= 4) return;
+        const delay = 600 * Math.pow(2, tries++);
+        setTimeout(() => { im.src = img('sd', i) + '?r=' + tries; }, delay);
+      };
       im.src = img('sd', i);
       pageImgs[i] = im;
       d.appendChild(im);
@@ -237,8 +263,8 @@
       width: 1400, height: 1982, size: 'stretch',
       minWidth: pageW * 0.6, maxWidth: 4000, minHeight: 100, maxHeight: 6000,
       showCover: true, usePortrait: true, autoSize: true,
-      drawShadow: true, maxShadowOpacity: 0.55, flippingTime: reduceMotion ? 300 : 900,
-      mobileScrollSupport: false, swipeDistance: 22, showPageCorners: true,
+      drawShadow: true, maxShadowOpacity: LITE ? 0.4 : 0.55, flippingTime: reduceMotion ? 300 : (LITE ? 750 : 900),
+      mobileScrollSupport: false, swipeDistance: 22, showPageCorners: !LITE,
       startPage: startPage, startZIndex: 1, useMouseEvents: true
     });
     pf.loadFromHTML($$('#book .page'));
@@ -246,7 +272,11 @@
     current = pf.getCurrentPageIndex();
 
     pf.on('flip', e => { current = e.data; onPage(); });
-    pf.on('changeState', e => { if (e.data === 'flipping') sound.play(); if (e.data === 'user_fold') stopAuto(); });
+    pf.on('changeState', e => {
+      if (e.data === 'flipping') sound.play();
+      if (e.data === 'user_fold') stopAuto();
+      app.classList.toggle('is-flipping', e.data !== 'read');
+    });
     pf.on('changeOrientation', () => { shiftCover(); onPage(); });
     fit();
     onPage(true);
@@ -270,12 +300,19 @@
     markToc();
     markReader();
     upgradeAround(current);
+    predecode(current);
     if (!silent) hideHint();
   }
 
   /* HD images near the current page when the screen needs it */
   const hdDone = new Set();
-  function needHD() { return pageH * (window.devicePixelRatio || 1) > 1416 * 1.08 || zoom.s > 1.01; }
+  /* phones: only load the 1400px images when zooming (saves memory and decode time) */
+  function needHD() { return zoom.s > 1.01 || (!LITE && pageH * (window.devicePixelRatio || 1) > 1416 * 1.08); }
+  /* decode the neighbouring pages ahead of time so the first turn never stutters */
+  function predecode(i) {
+    const run = () => { for (let k = Math.max(0, i - 2); k <= Math.min(LAST, i + 3); k++) { const im = pageImgs[k]; if (im && im.decode) im.decode().catch(() => {}); } };
+    (window.requestIdleCallback || (f => setTimeout(f, 120)))(run);
+  }
   function upgradeAround(i) {
     if (!needHD()) return;
     for (let k = Math.max(0, i - 1); k <= Math.min(LAST, i + 2); k++) {
@@ -296,19 +333,20 @@
     backBusy = true; stopAuto();
     const layer = document.createElement('div');
     layer.className = 'backflip';
-    layer.innerHTML = `<div class="bf-under"></div><div class="bf-leaf"><img alt="" src="${pageImgs[target].src}"><i class="bf-sheen"></i><i class="bf-edge"></i></div>`;
+    layer.innerHTML = `<div class="bf-under"></div><div class="bf-leaf"><img alt="" src="${pageImgs[target].src}"><i class="bf-sheen"></i><i class="bf-edge"></i><i class="bf-cast"></i></div>`;
     holder.appendChild(layer);
     const leaf = layer.querySelector('.bf-leaf'), under = layer.querySelector('.bf-under'), sheen = layer.querySelector('.bf-sheen');
     const dur = reduceMotion ? 250 : 900, ease = 'cubic-bezier(.33,.0,.15,1)';
     sound.play();
     const a = leaf.animate([
-      { transform: 'rotateY(-178deg) translateZ(0)', boxShadow: '0 0 0 rgba(0,0,0,0)' },
-      { transform: 'rotateY(-95deg) translateZ(0)', boxShadow: '-30px 0 60px rgba(0,0,0,.55)', offset: .42 },
-      { transform: 'rotateY(-25deg) translateZ(0)', boxShadow: '-14px 0 40px rgba(0,0,0,.45)', offset: .8 },
-      { transform: 'rotateY(0deg) translateZ(0)', boxShadow: '0 0 0 rgba(0,0,0,0)' }
+      { transform: 'rotateY(-178deg) translateZ(0)' },
+      { transform: 'rotateY(-95deg) translateZ(0)', offset: .42 },
+      { transform: 'rotateY(-25deg) translateZ(0)', offset: .8 },
+      { transform: 'rotateY(0deg) translateZ(0)' }
     ], { duration: dur, easing: ease, fill: 'forwards' });
     under.animate([{ opacity: 0 }, { opacity: .55, offset: .55 }, { opacity: 0 }], { duration: dur, easing: 'ease-in-out', fill: 'forwards' });
-    sheen.animate([{ opacity: .7, backgroundPosition: '0% 0' }, { opacity: .25, backgroundPosition: '100% 0' }, { opacity: 0, backgroundPosition: '100% 0' }], { duration: dur, easing: ease, fill: 'forwards' });
+    sheen.animate([{ opacity: 1 }, { opacity: .55, offset: .5 }, { opacity: 0 }], { duration: dur, easing: ease, fill: 'forwards' });
+    layer.querySelector('.bf-cast').animate([{ opacity: 0 }, { opacity: 1, offset: .45 }, { opacity: 0 }], { duration: dur, easing: 'ease-in-out', fill: 'forwards' });
     a.onfinish = () => {
       pf.turnToPage(target);
       current = target; onPage();
@@ -726,7 +764,15 @@
       else if (k === 'f' || k === 'F') toggleFull();
     });
 
-    let rT; addEventListener('resize', () => { clearTimeout(rT); rT = setTimeout(fit, 60); });
+    /* Ignore height-only jitters from the mobile address bar / keyboard: they would
+       re-layout the book in the middle of a page turn and cause a visible stutter. */
+    let rT, lastW = innerWidth, lastH = innerHeight;
+    addEventListener('resize', () => {
+      const w = innerWidth, h = innerHeight;
+      if (w === lastW && Math.abs(h - lastH) < 160 && !fsEl()) return;
+      lastW = w; lastH = h;
+      clearTimeout(rT); rT = setTimeout(fit, 80);
+    });
     addEventListener('orientationchange', () => setTimeout(fit, 250));
     addEventListener('hashchange', () => { const p = hashPage(); if (p !== null && p !== current) go(p); });
     ['pointerdown', 'keydown'].forEach(ev => stage.addEventListener(ev, () => { stopAuto(); }, { passive: true }));
@@ -757,6 +803,7 @@
     const start = fromHash !== null ? fromHash : saved;
     initBook(start);
     requestAnimationFrame(() => setTimeout(() => app.classList.add('ready'), 60));
+    setTimeout(() => (window.requestIdleCallback || (f => setTimeout(f, 50)))(sound.warm, { timeout: 2500 }), 1600);
     if (fromHash === null && saved > 0) {
       setTimeout(() => toast(`Continuing from page <b>${label(saved)}</b>`, 6000, [['Start from beginning', () => go(0)]]), 900);
     } else {
