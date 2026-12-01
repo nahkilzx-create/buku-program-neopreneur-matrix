@@ -3,7 +3,9 @@
   'use strict';
 
   /* ---------- data ---------- */
-  const N = 22;                       // cover + 20 pages + back cover
+  const N = 24;                       // cover + 22 pages + back cover
+  const MODULE_URL = 'https://nahkilzx-create.github.io/module-neopreneur-matrix/';
+  const MODULE_PAGE = 21;             // page with the module QR
   const LAST = N - 1;
   const RATIO = 1400 / 1982;          // page width / height
   const KEY_PAGE = 'nm-ebook:page';
@@ -35,7 +37,9 @@
     [18, 'Slot 3 · Competition of Brand Branding', 'Brand Competition · 11.00 – 12.30 tgh hari'],
     [19, 'Penghargaan Program', 'Universiti, sekolah & rakan penaja'],
     [20, 'Penaja Program', 'ZAM Empire · NUR REZEKI · Ar-Rayyan Freshmart'],
-    [21, 'Back Cover', 'Terima kasih']
+    [21, 'Modul Digital', 'Imbas QR atau tekan untuk membaca modul'],
+    [22, 'Buku Program Digital', 'Imbas & kongsi e-book ini'],
+    [23, 'Back Cover', 'Terima kasih']
   ];
 
   /* ---------- helpers ---------- */
@@ -211,6 +215,15 @@
       im.src = img('sd', i);
       pageImgs[i] = im;
       d.appendChild(im);
+      if (i === MODULE_PAGE) {
+        /* tappable QR card: opens the module e-book (QR card sits at 23%–77% x, 44%–88% y of the page) */
+        const a = document.createElement('a');
+        a.className = 'page-link'; a.href = MODULE_URL; a.target = '_blank'; a.rel = 'noopener';
+        a.setAttribute('aria-label', 'Open Module Neopreneur Matrix');
+        a.innerHTML = '<span>Tap to open the Module ›</span>';
+        ['mousedown', 'touchstart', 'pointerdown'].forEach(ev => a.addEventListener(ev, e => e.stopPropagation(), { passive: true }));
+        d.appendChild(a);
+      }
       frag.appendChild(d);
     }
     bookEl.appendChild(frag);
